@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# uv
+.venv/
+
+# Audio output
+*.ul
+*.ulaw
+
+# Config holds the API key
+*.conf
+!asl-tts-ng.conf.example
+.env
+
+# OS
+.DS_Store

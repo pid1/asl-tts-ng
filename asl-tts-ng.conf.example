@@ -1,0 +1,58 @@
+# /etc/asl-tts-ng.conf
+# Owner root:asterisk, mode 0640. It holds your API key, so keep it that way:
+#   sudo chown root:asterisk /etc/asl-tts-ng.conf
+#   sudo chmod 0640 /etc/asl-tts-ng.conf
+#
+# Every setting can also be set by environment variable, which wins over this
+# file: ELEVENLABS_API_KEY for the key, ASL_TTS_NG_<NAME> for the rest
+# (e.g. ASL_TTS_NG_VOICE_ID). ASL_TTS_NG_CONFIG points at a
+# different config file.
+
+[elevenlabs]
+# From https://elevenlabs.io/app/settings/api-keys. The key needs the
+# "Text to Speech" permission; without it every request gets HTTP 401
+# missing_permissions and falls back to Piper. "Voices: Read" is needed for
+# list-voices and "User: Read" for the usage command. Leave empty to always
+# use Piper.
+api_key =
+
+# Find IDs with: asl-tts-ng list-voices
+# Default: "Bill" (premade; wise, mature, balanced American male).
+voice_id = pqHfZKP75CvOlQylNhV4
+
+# eleven_flash_v2_5: 0.5 credits per character, ~100 ms latency (default)
+# eleven_multilingual_v2: 1 credit per character, richer, slower
+model_id = eleven_flash_v2_5
+
+# ElevenLabs voice_settings. Higher stability = steadier, less expressive.
+stability = 0.5
+similarity_boost = 0.75
+style = 0.0
+speed = 1.0
+use_speaker_boost = true
+
+# Seconds to wait for ElevenLabs before falling back to Piper. Covers DNS,
+# connect and download together.
+timeout = 15
+
+[audio]
+# Cut long silences off the start and end of each clip.
+trim_silence = true
+# Volume change in dB if ElevenLabs sounds louder/quieter than the stock clips.
+gain_db = 0
+
+[cache]
+# Generated clips are stored here so repeated phrases cost nothing.
+cache_dir = /var/cache/asl-tts-ng
+cache_max_mb = 200
+
+[system]
+# The stock ASL3 script, used whenever ElevenLabs can't be used.
+fallback = /usr/bin/asl-tts
+# Piper voice for the fallback, a file in /var/lib/piper-tts. Empty means use
+# the -v the caller passed (SkywarnPlus-NG passes audio.tts.voice).
+fallback_voice =
+asterisk = /usr/sbin/asterisk
+# INFO logs each request to syslog (journalctl -t asl-tts-ng);
+# warnings (fallbacks) also go to stderr.
+log_level = INFO
