@@ -79,7 +79,7 @@ class Base(unittest.TestCase):
         cfg = cfg or self.cfg()
         if urlopen is None:
             urlopen = mock.Mock(return_value=FakeResponse(tone_ulaw()))
-        with mock.patch.object(ng.urllib.request, "urlopen", urlopen):
+        with mock.patch.object(ng, "_open_http", urlopen):
             rc = ng.tts_main(argv, cfg)
         return rc, urlopen
 
@@ -278,6 +278,18 @@ class Fallback(Base):
         self.run_tts(self.ARGS, urlopen=mock.Mock(side_effect=err))
         self.assert_fell_back(self.ARGS)
 
+    def test_non_http_api_base_is_refused(self):
+        secret = self.dir / "secret.txt"
+        secret.write_text("not for the network")
+        cfg = self.cfg(ASL_TTS_NG_API_BASE=self.dir.as_uri())
+        with self.assertRaisesRegex(ng.TTSError, "unknown url type"):
+            ng.api_request(cfg, "GET", "/secret.txt")
+        args = ["-n", "1", "-t", "hi", "-f", str(self.dir / "out")]
+        ng.tts_main(args, cfg)  # the real opener, not a mock
+        self.assert_fell_back(args)
+        self.assertIn("unknown url type: file", self.log_stream.getvalue())
+        self.assert_key_not_logged()
+
     def test_hang_is_cut_off_by_deadline(self):
         def hang(*_a, **_k):
             time.sleep(10)
@@ -422,7 +434,7 @@ class Soundpack(Base):
         dest = self.dir / "pack"
         urlopen = mock.Mock(side_effect=lambda *a, **k: FakeResponse(tone_ulaw()))
         with (
-            mock.patch.object(ng.urllib.request, "urlopen", urlopen),
+            mock.patch.object(ng, "_open_http", urlopen),
             mock.patch("sys.stdout", new_callable=io.StringIO),
         ):
             rc = ng.build_soundpack(self.cfg(), ["--source", str(src), "--dest", str(dest)])
@@ -436,7 +448,7 @@ class Soundpack(Base):
         # A rebuild records nothing new.
         urlopen.reset_mock()
         with (
-            mock.patch.object(ng.urllib.request, "urlopen", urlopen),
+            mock.patch.object(ng, "_open_http", urlopen),
             mock.patch("sys.stdout", new_callable=io.StringIO),
         ):
             ng.build_soundpack(self.cfg(), ["--source", str(src), "--dest", str(dest)])

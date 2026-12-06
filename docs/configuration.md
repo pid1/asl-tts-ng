@@ -27,7 +27,7 @@ fallback is executable.
 | `speed` | `1.0` | Voice setting |
 | `use_speaker_boost` | `true` | Voice setting |
 | `timeout` | `15` | Seconds to wait for ElevenLabs before falling back. Covers DNS, connecting and downloading together |
-| `api_base` | `https://api.elevenlabs.io` | API endpoint. Only change it for testing |
+| `api_base` | `https://api.elevenlabs.io` | API endpoint, an `http` or `https` URL. Only change it for testing |
 
 ### Audio
 
