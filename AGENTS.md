@@ -86,3 +86,11 @@ Open PRs with `gh pr create` and follow the template at
 `.github/pull_request_template.md`. **`gh pr create` does not auto-apply the
 template**, so fill the sections in yourself and pass them with `--body-file`.
 State honestly what was tested, and whether anything was tried on a real node.
+
+## Sadr
+
+### Build and test
+- Run `uv sync --locked`, then `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .` and `bash -n install.sh`. CI runs only uv's default Python, and the node runs Python 3.13, so also run `uv run --python 3.13 pytest`.
+
+### Security notes
+- `api_base` comes from /etc/asl-tts-ng.conf, which install.sh keeps root:asterisk 0640, or from the `ASL_TTS_NG_API_BASE` or `ASL_TTS_NG_CONFIG` environment variable. Command-line arguments never set it. Open it only with http and https handlers, so that Semgrep's dynamic-urllib-use-detected rule does not apply. Upkeep PR #1 adds `_open_http` for this, and new API calls go through it.
