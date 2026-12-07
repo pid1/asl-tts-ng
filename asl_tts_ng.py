@@ -349,6 +349,25 @@ def _describe_http_error(exc: urllib.error.HTTPError) -> str:
     return text
 
 
+def _open_http(req: urllib.request.Request, timeout: float):
+    """Like urlopen, but with only http and https handlers.
+
+    urlopen also opens file://, ftp:// and data: URLs, which a bad api_base must not reach.
+    """
+    opener = urllib.request.OpenerDirector()
+    for handler in (
+        urllib.request.ProxyHandler(),
+        urllib.request.UnknownHandler(),
+        urllib.request.HTTPHandler(),
+        urllib.request.HTTPSHandler(),
+        urllib.request.HTTPDefaultErrorHandler(),
+        urllib.request.HTTPRedirectHandler(),
+        urllib.request.HTTPErrorProcessor(),
+    ):
+        opener.add_handler(handler)
+    return opener.open(req, timeout=timeout)
+
+
 def api_request(
     cfg: Config,
     method: str,
@@ -378,7 +397,7 @@ def api_request(
 
     def do():
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with _open_http(req, timeout) as resp:
                 return resp.read()
         except urllib.error.HTTPError as exc:
             raise TTSError(_describe_http_error(exc)) from None
