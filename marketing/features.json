@@ -1,0 +1,217 @@
+{
+  "schema": "cygnus-project/1",
+  "project": {
+    "slug": "asl-tts-ng",
+    "name": "asl-tts-ng",
+    "owner": "pid1",
+    "kind": "Node software",
+    "tagline": "ElevenLabs voices for your AllStarLink node",
+    "free": true,
+    "intro": "Give your node a voice people want to hear. asl-tts-ng is a drop-in for ASL3's `asl-tts` that speaks weather alerts and announcements with ElevenLabs, and hands over to the stock Piper voice the moment anything goes wrong.",
+    "status": "stable",
+    "repo_url": "https://github.com/pid1/asl-tts-ng",
+    "license": "Open source, BSD 3-Clause",
+    "license_url": "https://opensource.org/license/bsd-3-clause",
+    "cost": "The software is free. ElevenLabs bills in credits: a 1,500-character weather description is about 750 credits with the default model. Repeated phrases come from the cache and cost nothing.",
+    "requirements": [
+      "An AllStarLink 3 node",
+      "An ElevenLabs API key"
+    ],
+    "disclaimer": "asl-tts-ng is an independent project. It is not part of, or endorsed by, AllStarLink, Inc."
+  },
+  "updated": "2026-12-07",
+  "facts": [
+    {
+      "icon": "scale",
+      "text": "Open source"
+    },
+    {
+      "icon": "file-code",
+      "text": "One Python file"
+    },
+    {
+      "icon": "life-buoy",
+      "text": "Falls back to Piper"
+    }
+  ],
+  "sections": [
+    {
+      "id": "voice",
+      "title": "The voice"
+    },
+    {
+      "id": "node",
+      "title": "On your node"
+    }
+  ],
+  "features": [
+    {
+      "id": "fallback",
+      "title": "A tornado warning never goes out silent",
+      "line": "No key, no network, no credits, a timeout or a bug: whatever fails, the stock Piper voice speaks instead, and the log says why.",
+      "icon": "life-buoy",
+      "section": "voice",
+      "size": "headline",
+      "status": "shipped",
+      "exhibit": "log"
+    },
+    {
+      "id": "dropin",
+      "title": "A drop-in, down to the file",
+      "line": "Same arguments and the same 8 kHz μ-law file as `asl-tts`. Point SkywarnPlus-NG at it by changing one setting.",
+      "icon": "replace",
+      "section": "node",
+      "size": "headline",
+      "status": "shipped",
+      "exhibit": "skywarn"
+    },
+    {
+      "id": "soundpack",
+      "title": "The hourly time, in the same voice",
+      "line": "Re-record about 160 word clips once, and the time and weather match your alerts. The stock recordings are never touched.",
+      "icon": "clock",
+      "section": "voice",
+      "size": "headline",
+      "status": "shipped",
+      "exhibit": "pack"
+    },
+    {
+      "id": "cache",
+      "title": "Remembers what it has said",
+      "line": "A phrase it has spoken before plays from disk and costs nothing.",
+      "icon": "database",
+      "section": "voice",
+      "size": "feature",
+      "status": "shipped"
+    },
+    {
+      "id": "native",
+      "title": "No transcoding",
+      "line": "It asks ElevenLabs for telephone-quality audio directly, so there's no ffmpeg or sox to install.",
+      "icon": "audio-lines",
+      "section": "node",
+      "size": "feature",
+      "status": "shipped"
+    },
+    {
+      "id": "stdlib",
+      "title": "One file, nothing to install",
+      "line": "A single Python program that uses only the standard library, tested on the Python that ASL3 nodes run.",
+      "icon": "file-code",
+      "section": "node",
+      "size": "feature",
+      "status": "shipped"
+    },
+    {
+      "id": "deadline",
+      "title": "A hard deadline",
+      "line": "ElevenLabs gets 15 seconds by default, connection and download included. Then Piper takes over.",
+      "icon": "timer",
+      "section": "voice",
+      "size": "feature",
+      "status": "shipped"
+    },
+    {
+      "id": "voices",
+      "title": "Choose a voice",
+      "line": "List the voices on your account and set the one you like, with control over speed and steadiness.",
+      "icon": "mic",
+      "section": "voice",
+      "size": "detail",
+      "status": "shipped"
+    },
+    {
+      "id": "check",
+      "title": "Check your settings",
+      "line": "`asl-tts-ng check-config` prints what's in effect and confirms the fallback works.",
+      "icon": "circle-check",
+      "section": "node",
+      "size": "detail",
+      "status": "shipped"
+    },
+    {
+      "id": "dtmf",
+      "title": "Time on demand",
+      "line": "Add a DTMF command that plays the time and weather whenever someone asks.",
+      "icon": "grid-3x3",
+      "section": "node",
+      "size": "detail",
+      "status": "shipped"
+    }
+  ],
+  "exhibits": {
+    "log": {
+      "type": "terminal",
+      "title": "journalctl -t asl-tts-ng",
+      "text": "$ sudo -u asterisk asl-tts-ng -n 123456 \\\n    -t \"This is a test.\"\n\n$ journalctl -t asl-tts-ng -n 20\nasl-tts-ng: falling back to /usr/bin/asl-tts:\n  HTTP 402 insufficient_credits: ...",
+      "source": "README.md, how fallback works",
+      "caption": "Out of credits, so Piper spoke. Nobody on the air missed it."
+    },
+    "skywarn": {
+      "type": "terminal",
+      "title": "SkywarnPlus-NG config",
+      "text": "audio:\n  tts:\n    engine: asl-tts\n    # the voice Piper uses if it has to step in\n    voice: en_US-hfc_male-medium.onnx\n    asl_tts_binary: /usr/local/bin/asl-tts-ng\n    output_format: ulaw",
+      "source": "docs/skywarnplus-ng.md"
+    },
+    "pack": {
+      "type": "terminal",
+      "title": "Sound pack",
+      "text": "$ sudo asl-tts-ng build-soundpack --dry-run\n# lists the clips and estimates the credits\n\n$ sudo asl-tts-ng build-soundpack\n# records about 160 words, once",
+      "source": "docs/soundpack.md"
+    }
+  },
+  "steps": [
+    {
+      "title": "Something calls it",
+      "line": "SkywarnPlus-NG, a cron job or you, with the usual arguments."
+    },
+    {
+      "title": "It checks the cache",
+      "line": "A phrase it knows plays right away."
+    },
+    {
+      "title": "It asks ElevenLabs",
+      "line": "New text is spoken in your chosen voice, within the deadline."
+    },
+    {
+      "title": "Or Piper steps in",
+      "line": "If anything fails, the stock voice says it, and the log notes the reason."
+    }
+  ],
+  "install": {
+    "heading": "Install it on your node",
+    "intro": "Run these on the node itself. The last line plays on the air, so use your own node number.",
+    "button": "Install it",
+    "commands": [
+      {
+        "label": "Install",
+        "code": "git clone https://github.com/pid1/asl-tts-ng && cd asl-tts-ng\nsudo ./install.sh\nsudoedit /etc/asl-tts-ng.conf      # paste your api_key"
+      },
+      {
+        "label": "Test",
+        "code": "asl-tts-ng check-config\nsudo -u asterisk asl-tts-ng -n 123456 -t \"This is a test.\""
+      }
+    ],
+    "after": "Then point SkywarnPlus-NG at it.",
+    "docs_url": "https://github.com/pid1/asl-tts-ng/blob/main/docs/installation.md",
+    "docs_label": "Installation guide"
+  },
+  "limits": [
+    {
+      "title": "Your text goes to ElevenLabs",
+      "line": "Anything you ask it to speak is sent to their service. Piper runs on the node."
+    },
+    {
+      "title": "Credits run out",
+      "line": "When they do, announcements carry on in the Piper voice until they renew."
+    },
+    {
+      "title": "The sound pack is a little quieter",
+      "line": "Its clips come out about 3 to 4 dB below the stock recordings."
+    }
+  ],
+  "assets": {
+    "mark": "assets/mark.svg",
+    "hero": "assets/hero.svg"
+  }
+}
