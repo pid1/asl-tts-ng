@@ -29,6 +29,7 @@ import logging
 import logging.handlers
 import os
 import pwd
+import re
 import shutil
 import subprocess
 import sys
@@ -44,6 +45,18 @@ PROG = "asl-tts-ng"
 CACHE_FORMAT = 1
 
 DEFAULT_CONFIG_PATH = "/etc/asl-tts-ng.conf"
+
+# Where the stock asl-tts keeps its Piper voices.
+PIPER_VOICE_DIR = "/var/lib/piper-tts"
+# asl-tts 3.0 takes these names for -v, besides the name of an installed voice. The value is
+# the voice's file; "custom" is whatever asl-tts's own config says, so it has none here.
+PIPER_PRESETS = {
+    "female": "en_US-kristin-medium.onnx",
+    "male": "en_US-john-medium.onnx",
+    "custom": None,
+}
+# A Piper voice name, such as en_US-joe-medium. ElevenLabs voice IDs are letters and digits only.
+_PIPER_NAME = re.compile(r"[a-z]{2,3}_[A-Z]{2}-[^/]+")
 
 # Every setting, its default, and the environment variable that overrides it.
 # Environment variables win over the config file.
@@ -212,7 +225,31 @@ def normalize_text(text: str) -> str:
 
 
 def is_piper_voice(voice: str | None) -> bool:
-    return bool(voice) and voice.endswith(".onnx")
+    """Whether -v names a voice for asl-tts, not an ElevenLabs voice ID."""
+    if not voice:
+        return False
+    return (
+        voice.endswith(".onnx")
+        or voice in PIPER_PRESETS
+        or _PIPER_NAME.fullmatch(voice) is not None
+    )
+
+
+def fallback_voice_file(voice: str | None) -> str | None:
+    """The -v to give asl-tts for the caller's -v, or None to let it use its default.
+
+    A file name is passed on as it is. The names asl-tts 3.0 added become the
+    voice's file name, which older versions take too, and only when that voice
+    is installed: asl-tts says nothing at all when it can't find a voice.
+    """
+    if not is_piper_voice(voice):
+        return None
+    if voice.endswith(".onnx"):
+        return voice
+    name = PIPER_PRESETS[voice] if voice in PIPER_PRESETS else voice + ".onnx"
+    if name and os.path.exists(os.path.join(PIPER_VOICE_DIR, name)):
+        return name
+    return None
 
 
 # --------------------------------------------------------------------------
@@ -570,12 +607,12 @@ def fallback_argv(cfg: Config, argv: list[str], opts: dict | None) -> list[str]:
     """The arguments to give asl-tts.
 
     Normally the caller's arguments unchanged. -v is dropped when it named an
-    ElevenLabs voice (Piper can't use it), and replaced when fallback_voice is
-    set in the config.
+    ElevenLabs voice (Piper can't use it) or a Piper voice that isn't
+    installed, and replaced when fallback_voice is set in the config.
     """
-    forced = cfg["fallback_voice"].strip()
     caller_v = opts.get("v") if opts else None
-    if opts is None or (not forced and (caller_v is None or is_piper_voice(caller_v))):
+    voice = cfg["fallback_voice"].strip() or fallback_voice_file(caller_v)
+    if opts is None or voice == caller_v:
         return list(argv)
     out: list[str] = []
     i = 0
@@ -589,8 +626,8 @@ def fallback_argv(cfg: Config, argv: list[str], opts: dict | None) -> list[str]:
             continue
         out.append(arg)
         i += 1
-    if forced:
-        out += ["-v", forced]
+    if voice:
+        out += ["-v", voice]
     return out
 
 

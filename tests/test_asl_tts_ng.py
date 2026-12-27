@@ -148,6 +148,14 @@ class Synthesis(Base):
         self.assertIn("stability", body["voice_settings"])
         self.assert_key_not_logged()
 
+    def test_piper_voice_names_use_the_configured_elevenlabs_voice(self):
+        for voice in ("male", "female", "custom", "en_US-joe-medium", "en_US-amy-low.onnx"):
+            with self.subTest(voice=voice):
+                _, urlopen = self.run_tts(
+                    ["-n", "1", "-t", f"x {voice}", "-v", voice, "-f", str(self.dir / "o")]
+                )
+                self.assertIn("/v1/text-to-speech/VOICE123", urlopen.call_args[0][0].full_url)
+
     def test_piper_voice_is_ignored_and_elevenlabs_voice_used(self):
         _, urlopen = self.run_tts(
             ["-n", "1", "-t", "x", "-v", "OTHERVOICE", "-f", str(self.dir / "o")]
@@ -324,6 +332,46 @@ class Fallback(Base):
         self.run_tts(args, urlopen=mock.Mock(side_effect=http_error(500, {})))
         _path, called = self.execv.call_args[0]
         self.assertEqual(called, ["/usr/bin/asl-tts", "-n", "1", "-t", "hi", "-f", "/tmp/o"])
+
+
+class FallbackPiperNames(Base):
+    """The -v names asl-tts 3.0 added."""
+
+    def fall_back(self, voice, installed=()):
+        voices = self.dir / "piper-tts"
+        voices.mkdir(exist_ok=True)
+        for name in installed:
+            (voices / name).touch()
+        with mock.patch.object(ng, "PIPER_VOICE_DIR", str(voices)):
+            self.run_tts(
+                ["-n", "1", "-t", "hi", "-v", voice, "-f", "/tmp/o"],
+                urlopen=mock.Mock(side_effect=http_error(500, {})),
+            )
+
+    def test_installed_voice_is_passed_as_its_file(self):
+        for voice, file in (
+            ("male", "en_US-john-medium.onnx"),
+            ("female", "en_US-kristin-medium.onnx"),
+            ("en_US-joe-medium", "en_US-joe-medium.onnx"),
+        ):
+            with self.subTest(voice=voice):
+                self.execv.reset_mock()
+                self.fall_back(voice, installed=[file])
+                self.assert_fell_back(["-n", "1", "-t", "hi", "-f", "/tmp/o", "-v", file])
+
+    def test_missing_voice_is_dropped_so_the_default_speaks(self):
+        for voice in ("male", "female", "custom", "en_US-joe-medium"):
+            with self.subTest(voice=voice):
+                self.execv.reset_mock()
+                self.fall_back(voice)
+                self.assert_fell_back(["-n", "1", "-t", "hi", "-f", "/tmp/o"])
+
+    def test_options_only_asl_tts_3_has_go_to_it_unchanged(self):
+        for args in (["-n", "1", "-i", "alert.txt"], ["-n", "1", "-t", "hi", "-l", "0.9"]):
+            with self.subTest(args=args):
+                self.execv.reset_mock()
+                self.run_tts(args)
+                self.assert_fell_back(args)
 
 
 class FallbackVoice(Base):
