@@ -83,9 +83,10 @@ It falls back when:
 
 Each fallback is logged to stderr and syslog with the reason.
 
-If `-v` names an ElevenLabs voice ID instead of a `.onnx` Piper voice, that
-voice is used for ElevenLabs and `-v` is dropped for the fallback, so Piper
-uses its default. If `fallback_voice` is set, it replaces the caller's `-v`
+If `-v` names an ElevenLabs voice ID instead of a [Piper voice](voices.md#piper-fallback),
+that voice is used for ElevenLabs and `-v` is dropped for the fallback, so Piper
+uses its default. It is also dropped for a Piper voice given without `.onnx`
+that isn't installed. If `fallback_voice` is set, it replaces the caller's `-v`
 for the fallback.
 
 The worst-case delay before Piper speaks is `timeout`. SkywarnPlus-NG allows

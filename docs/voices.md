@@ -25,7 +25,8 @@ from the 1-credit models is small. Changing either setting starts a new set
 of cache entries.
 
 A caller can also pass an ElevenLabs voice ID as `-v`. It is used for that
-call, and dropped for the fallback.
+call, and dropped for the fallback. A Piper voice in `-v` never changes the
+ElevenLabs voice: `voice_id` is used.
 
 ElevenLabs voices fall under your ElevenLabs plan's terms.
 
@@ -34,6 +35,13 @@ ElevenLabs voices fall under your ElevenLabs plan's terms.
 The fallback voice is whatever `-v` the caller passes. For SkywarnPlus-NG
 that's `audio.tts.voice`. To force a fallback voice regardless of the caller,
 set `fallback_voice` in `/etc/asl-tts-ng.conf`.
+
+`-v` can be a file name (`en_US-joe-medium.onnx`), or a name `asl-tts` 3.0
+added: `male`, `female`, or an installed voice without `.onnx`. The fallback
+gets that voice's file if it is in `/var/lib/piper-tts`, and otherwise `asl-tts`
+uses its default voice, so the announcement is still heard. `-v custom` also
+falls back to the default voice; to use your custom voice there, set
+`fallback_voice = custom`.
 
 Piper voices live in `/var/lib/piper-tts` as a `NAME.onnx` and
 `NAME.onnx.json` pair. Medium-quality voices sound clearly better than the
